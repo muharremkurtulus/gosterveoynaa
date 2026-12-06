@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oyunlar — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <script src="js/adres-kontrol.js"></script>
+</head>
+<body class="menu-sayfa">
+  <header class="menu-ust">
+    <div class="menu-serit">
+      <span class="serit-rozet">6<small>oyun</small></span>
+      <span class="serit-yazi">Göster ve Öğren<br><b>Oyunlar</b></span>
+    </div>
+    <div id="ikonlar"></div>
+  </header>
+
+  <!-- Oyunlar bir yol üzerinde sıralanır: başlangıçtan hedefe. Sıra, ders kitabındaki tema sırasıdır.
+       Oyunlar data/oyunlar.js'ten gelir. -->
+  <main class="harita"><div class="harita-alan" id="harita"></div></main>
+
+  <script src="data/oyunlar.js"></script>
+  <script src="js/ust-cubuk.js"></script>
+  <script>
+    document.getElementById('ikonlar').innerHTML = UstCubuk.html();
+    UstCubuk.kur();
+
+    // Yatay harita 1200 × 600 birim; dik ekranda 600 × 1200 (yol yukarıdan aşağı iner).
+    // Duraklar dalgalanır; yol bu noktalardan yumuşakça geçer.
+    const YERLESIM = {
+      yatay: { en: 1200, boy: 600, baslangic: [40, 540], hedef: [1165, 470],
+               duraklar: [[120, 400], [310, 175], [500, 405], [690, 175], [880, 405], [1060, 175]] },
+      dikey: { en: 600, boy: 1200, baslangic: [360, 30], hedef: [520, 1150],
+               duraklar: [[175, 170], [425, 345], [175, 520], [425, 695], [175, 870], [425, 1045]] },
+    };
+
+    // Noktalardan geçen yumuşak eğri (Catmull-Rom → kübik Bezier)
+    function egri(noktalar) {
+      const p = [noktalar[0], ...noktalar, noktalar[noktalar.length - 1]];
+      let d = `M${p[1][0]} ${p[1][1]}`;
+      for (let i = 1; i < p.length - 2; i++) {
+        const [a, b, c, e] = [p[i - 1], p[i], p[i + 1], p[i + 2]];
+        d += ` C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6}, ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6}, ${c[0]} ${c[1]}`;
+      }
+      return d;
+    }
+
+    // Telefonda (dar ekran) duraklar ızgara olur (menu.css); dik tablet/tahtada dikey yol çizilir.
+    const dikeyMi = matchMedia('(orientation: portrait) and (min-width: 761px)');
+
+    function haritaCiz() {
+      const Y = dikeyMi.matches ? YERLESIM.dikey : YERLESIM.yatay;
+      const yol = egri([Y.baslangic, ...Y.duraklar, Y.hedef]);
+      const yuzde = ([x, y]) => `left:${x / Y.en * 100}%; top:${y / Y.boy * 100}%`;
+      const alan = document.getElementById('harita');
+      alan.classList.toggle('dikey', dikeyMi.matches);
+      alan.innerHTML = `
+        <svg class="yol-cizim" viewBox="0 0 ${Y.en} ${Y.boy}" preserveAspectRatio="none" aria-hidden="true">
+          <path class="yol-kenar" d="${yol}"/><path class="yol-zemin" d="${yol}"/><path class="yol-serit" d="${yol}"/>
+        </svg>
+        <div class="isaret-nokta baslangic" style="${yuzde(Y.baslangic)}"><span>Başla</span></div>
+        <div class="isaret-nokta hedef" style="${yuzde([Y.hedef[0] + 5, Y.hedef[1] - 40])}" aria-hidden="true">
+          <svg viewBox="0 0 60 80"><rect x="8" y="6" width="5" height="72" rx="2" fill="#6b6b76"/>
+            <path d="M13 8h38l-9 13 9 13H13z" fill="#e8604f"/><ellipse cx="10" cy="77" rx="10" ry="3" fill="rgba(0,0,0,.12)"/></svg>
+        </div>
+        ${OYUN_KATALOGU.map((o, i) => `
+          <a class="durak" href="${o.sayfa}" style="${yuzde(Y.duraklar[i])}; --renk:${o.renk}; --gecikme:${150 + i * 110}ms">
+            <span class="durak-no">${i + 1}</span>
+            <span class="durak-resim"><img src="${o.resim}" alt="" draggable="false"></span>
+            <span class="durak-ad">${o.ad}</span>
+            <span class="durak-tema">${o.tema.split(' · ')[1]}</span>
+          </a>`).join('')}`;
+    }
+    haritaCiz();
+    dikeyMi.addEventListener('change', haritaCiz);
+  </script>
+</body>
+</html>

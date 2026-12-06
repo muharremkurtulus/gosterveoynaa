@@ -1,0 +1,5 @@
+# Büyük ve telifli kaynaklar (ders kitapları, örnek videolar) yüklenmez
+uygulama/kaynaklar/
+# Sistem / editör dosyaları
+.DS_Store
+.claude/

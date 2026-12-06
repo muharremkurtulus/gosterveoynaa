@@ -1,0 +1,59 @@
+/* Menü sayfaları (ana sayfa, oyunlar, kılavuz): büyük, renkli, dokunmaya uygun. */
+.menu-sayfa { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+              background: radial-gradient(circle at 1px 1px, #e7e1d3 1.5px, transparent 0) 0 0 / 26px 26px, #faf7f1; }
+.menu-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.2rem 1.6rem 0; }
+
+/* Sol üstteki şerit: renkli rozet + başlık */
+.menu-serit { display: flex; align-items: stretch; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.08);
+              border-right: 14px solid #c2504a; overflow: hidden; }
+.serit-rozet { background: #c2504a; color: #fff; font: 800 2.6rem/1 var(--baslik-yazi); padding: .7rem 1.1rem; display: flex; flex-direction: column;
+               align-items: center; justify-content: center; }
+.serit-rozet small { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.serit-yazi { padding: .7rem 1.6rem; font: 700 1rem/1.2 var(--baslik-yazi); color: #c2504a; text-transform: uppercase; letter-spacing: .04em; }
+.serit-yazi b { font-size: 2rem; letter-spacing: .02em; }
+
+/* ---------- Oyunlar: yol haritası ----------
+   Başlangıçtan hedefe kıvrılan bir yol; her durakta bir oyun. Sıra, ders kitabındaki tema sırasıdır.
+   Konumlar 1200 × 600'lük bir haritaya göre verilir (oyunlar.html). */
+.harita { flex: 1; display: flex; align-items: center; justify-content: center; padding: .5rem 1.5rem 1.5rem; }
+.harita-alan { position: relative; width: min(1200px, 100%, calc((100vh - 130px) * 2)); aspect-ratio: 2 / 1; container-type: inline-size; --u: 1cqw; }
+/* Dik tutulan tablet / akıllı tahta: yol yukarıdan aşağı iner. Ölçüler haritanın uzun kenarına (yüksekliğe) göre. */
+.harita-alan.dikey { width: min(680px, 100%, calc((100dvh - 150px) / 2)); aspect-ratio: 1 / 2; container-type: size; --u: 1cqh; }
+.yol-cizim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.yol-kenar { fill: none; stroke: #e2d3b4; stroke-width: 58; stroke-linecap: round; stroke-linejoin: round; }
+.yol-zemin { fill: none; stroke: #f3e9d3; stroke-width: 46; stroke-linecap: round; stroke-linejoin: round; }
+.yol-serit { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 16 18; stroke-linecap: round; animation: yol-ak 2.4s linear infinite; }
+@keyframes yol-ak { to { stroke-dashoffset: -68; } }
+
+.durak { position: absolute; width: calc(14.5 * var(--u)); transform: translate(-50%, -50%); display: flex; flex-direction: column; background: #fff; border-radius: calc(2 * var(--u));
+         padding: calc(.7 * var(--u)); text-decoration: none; color: var(--yazi); box-shadow: 0 calc(.4 * var(--u)) 0 #e6dfd1, 0 calc(1.2 * var(--u)) calc(2.4 * var(--u)) rgba(60,40,10,.14);
+         transition: transform .18s; animation: durak-gel .45s cubic-bezier(.3,1.4,.6,1) both; animation-delay: var(--gecikme); z-index: 2; }
+.durak-resim { display: flex; align-items: center; justify-content: center; height: calc(10 * var(--u)); border-radius: calc(1.4 * var(--u)); background: var(--renk);
+               background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 60%); }
+.durak-resim img { height: 76%; width: auto; max-width: 82%; object-fit: contain; filter: drop-shadow(0 calc(.4 * var(--u)) calc(.3 * var(--u)) rgba(0,0,0,.18)); transition: transform .2s; }
+.durak-ad { font: 800 calc(1.75 * var(--u))/1.1 var(--baslik-yazi); text-align: center; padding: calc(.7 * var(--u)) calc(.2 * var(--u)) calc(.2 * var(--u)); color: var(--renk); text-transform: uppercase; }
+.durak-tema { font-size: calc(1 * var(--u)); font-weight: 600; color: var(--soluk); text-align: center; padding-bottom: calc(.2 * var(--u)); }
+.durak-no { position: absolute; top: calc(-1.6 * var(--u)); left: calc(-1.6 * var(--u)); width: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 50%; background: var(--renk); color: #fff; border: calc(.45 * var(--u)) solid #fff;
+            font: 800 calc(2 * var(--u))/1 var(--baslik-yazi); display: flex; align-items: center; justify-content: center; box-shadow: 0 calc(.3 * var(--u)) calc(.8 * var(--u)) rgba(0,0,0,.18); }
+.durak:hover, .durak:focus-visible { transform: translate(-50%, -50%) translateY(calc(-.8 * var(--u))) scale(1.04); }
+.durak:hover img { transform: scale(1.1) rotate(-4deg); }
+.durak:active { transform: translate(-50%, -50%) scale(.97); }
+@keyframes durak-gel { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+
+.isaret-nokta { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(.3 * var(--u));
+                font: 800 calc(1.3 * var(--u))/1 var(--baslik-yazi); color: var(--soluk); text-transform: uppercase; z-index: 1; }
+.baslangic span { background: #2e9d6a; color: #fff; border-radius: 999px; padding: calc(.7 * var(--u)) calc(1.3 * var(--u)); box-shadow: 0 calc(.35 * var(--u)) 0 #1f7a50; }
+.hedef svg { width: calc(6.5 * var(--u)); height: auto; transform-origin: 20% 100%; animation: bayrak 2.6s ease-in-out infinite; }
+@keyframes bayrak { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* Dar ekranda yol gizlenir, duraklar alt alta dizilir */
+@media (max-width: 760px) {
+  .harita-alan { width: 100%; aspect-ratio: auto; container-type: normal; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 1rem; }
+  .yol-cizim, .isaret-nokta { display: none; }
+  .durak { position: relative; left: auto !important; top: auto !important; width: auto; transform: none; padding: 8px; border-radius: 16px; }
+  .durak:hover, .durak:focus-visible, .durak:active { transform: none; }
+  .durak-resim { height: 110px; border-radius: 12px; }
+  .durak-ad { font-size: 1.1rem; } .durak-tema { font-size: .75rem; }
+  .durak-no { width: 34px; height: 34px; font-size: 1rem; top: -10px; left: -10px; border-width: 3px; }
+}
+@media (max-width: 520px) { .menu-ust { flex-direction: column; } }

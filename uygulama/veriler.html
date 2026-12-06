@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veriler ve Grafikler — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    section.panel { margin-bottom: 1.25rem; }
+    .grafikler { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 1rem; }
+    .grafik { position: relative; border: 1px solid var(--cizgi); border-radius: 12px; padding: .8rem; background: #fff; }
+    .grafik h3 { margin: 0 0 .2rem; font-size: 1rem; }
+    .grafik svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .grafik .eksen { font-size: 11px; fill: var(--soluk); }
+    .grafik .asama-ad { font-size: 11px; fill: var(--yazi); font-weight: 600; }
+    .ipucu-kutu { position: absolute; pointer-events: none; background: #2b2b33; color: #fff; font-size: .8rem;
+                  padding: .35rem .55rem; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -115%); display: none; }
+    .form-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem 1rem; align-items: end; }
+    .form-izgara input, .form-izgara select { min-width: 0; width: 100%; box-sizing: border-box; }
+    .form-izgara label { min-width: 0; display: flex; flex-direction: column; font-size: .85rem; color: var(--soluk); gap: .2rem; }
+    .uyari { background: #fff6e0; border: 1px solid #f0d9a0; border-radius: 12px; padding: .7rem 1rem; margin-bottom: 1.25rem; font-size: .95rem; }
+    td button, td select { padding: .2rem .4rem; font-size: .85rem; }
+    .bos { color: var(--soluk); padding: 1rem 0; }
+    .tablo-kap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <a href="index.html">← Ana sayfa</a>
+    <strong>Veriler ve Grafikler</strong>
+  </header>
+
+  <main class="icerik">
+    <div class="uyari">
+      Veriler <b>sadece bu bilgisayarın tarayıcısında</b> saklanır (<span id="adres"></span>). Oyunu hep bu adresten açın.
+      Bilgisayar değiştirmeden ya da tarayıcı geçmişini silmeden önce <b>Yedek al</b>'a basın.
+    </div>
+
+    <div class="kontroller">
+      <label>Öğrenci: <select id="fOgrenci"></select></label>
+      <label>Oyun: <select id="fOyun"></select></label>
+      <label><input type="checkbox" id="fDeneme"> Deneme oturumlarını da listele</label>
+    </div>
+
+    <section class="panel">
+      <h2>Gelişim grafiği</h2>
+      <p class="not">Her nokta bir oturum: ilk denemede doğru cevaplanan soruların yüzdesi. Kesikli çizgiler araştırma aşamalarını ayırır. İçi dolu nokta: oyunun kaydettiği oturum, içi boş nokta: elle girilen sonuç. Deneme oturumları grafiğe girmez.</p>
+      <div id="grafikler" class="grafikler"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Oturumlar</h2>
+      <div class="tablo-kap">
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Tarih</th><th>Öğrenci</th><th>Oyun</th><th>Aşama</th><th>Düzey</th><th>Soru</th><th>İlk denemede doğru</th><th>Sonunda doğru</th><th>İpucu</th><th>Ort. süre</th><th>Kaynak</th><th></th></tr></thead>
+          <tbody id="tablo"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Elle sonuç gir</h2>
+      <p class="not">Materyal kullanılmadan yapılan ölçümler (başlama düzeyi) ya da kâğıt üzerindeki izleme ölçümleri için.</p>
+      <form id="elleForm" class="form-izgara">
+        <label>Öğrenci <select id="eOgrenci"></select></label>
+        <label>Oyun / beceri <select id="eOyun"></select></label>
+        <label>Aşama
+          <select id="eAsama">
+            <option value="baslama">Başlama düzeyi</option>
+            <option value="uygulama">Uygulama</option>
+            <option value="izleme">İzleme</option>
+          </select></label>
+        <label>Tarih <input type="date" id="eTarih" required></label>
+        <label>Soru sayısı <input type="number" id="eSoru" min="1" max="50" value="10" required></label>
+        <label>Doğru sayısı <input type="number" id="eDogru" min="0" max="50" value="0" required></label>
+        <label style="grid-column: span 2">Not <input type="text" id="eNot" placeholder="isteğe bağlı"></label>
+        <button type="submit">Kaydet</button>
+      </form>
+      <p class="not" id="elleDurum"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Dışa aktar ve yedek</h2>
+      <div class="kontroller" style="margin:0">
+        <button id="csvCevap">Tüm cevaplar (CSV)</button>
+        <button id="csvOturum">Oturum özeti (CSV)</button>
+        <button class="ikincil" id="yedekAl">Yedek al (JSON)</button>
+        <label class="ikincil" style="cursor:pointer; border:1px solid var(--cizgi); border-radius:10px; padding:.5rem .8rem; background:#fff">
+          Yedekten yükle <input type="file" id="yedekYukle" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="not" id="yedekDurum"></p>
+    </section>
+  </main>
+
+  <script src="js/ses.js"></script>
+  <script src="js/veri.js"></script>
+  <script src="js/veriler.js"></script>
+</body>
+</html>

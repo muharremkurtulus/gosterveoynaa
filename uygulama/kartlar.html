@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kartlar — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    .kart-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+    .kart-cift { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+    .kart-cift svg { width: 100%; height: auto; display: block; }
+    .kart-cift svg { border: 1px solid var(--cizgi); border-radius: 4px; }
+    .kart-ad { text-align: center; font-size: .9rem; color: var(--soluk); margin-top: .3rem; }
+
+    /* Telefon modu: kod tam ekran */
+    #telefon { position: fixed; inset: 0; background: #fff; display: none; flex-direction: column;
+               align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }
+    #telefon.acik { display: flex; }
+    #telefonKod svg { width: min(92vw, 72vh); height: auto; display: block; }
+    #telefonBilgi { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; font-size: 1.2rem; }
+    #telefonBilgi svg { width: 48px; height: auto; }
+    .telefon-ok { position: absolute; top: 0; bottom: 0; width: 50%; }
+    .telefon-ok.sol { left: 0; } .telefon-ok.sag { right: 0; }
+    #telefonKapat { position: absolute; top: .8rem; right: .8rem; z-index: 2; }
+    .telefon-ipucu { position: absolute; bottom: .8rem; color: var(--soluk); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header class="ust ekran">
+    <a href="index.html">← Ana sayfa</a>
+    <strong>Kartlar</strong>
+  </header>
+
+  <main class="icerik ekran">
+    <div class="panel" style="margin-bottom:1.25rem">
+      <h2>Kartlar nasıl kullanılır?</h2>
+      <p><b>Çıktı almadan denemek için:</b> Telefonda bu sayfayı açıp <b>Telefonda göster</b>'e basın.
+        Telefonun ekranını kameraya tutun. Ekranın sağına dokununca sonraki kart, soluna dokununca önceki kart gelir.
+        Telefonun parlaklığını sonuna kadar açın.</p>
+      <p><b>Çıktı almak için:</b> Bir oyunun destesini ya da <b>Tüm kartlar</b>'ı seçin. Açılan sayfada <b>Yazdır / PDF olarak kaydet</b> ile hepsini tek dosyada indirebilirsiniz. Kartlar A4 kâğıda 4'er tane, önlü arkalı dizilir.</p>
+      <div class="kontroller" style="margin:0">
+        <button id="telefonBtn">Telefonda göster</button>
+        <a href="deste.html?oyun=rakam"><button class="ikincil">Rakam destesi</button></a>
+        <a href="deste.html?oyun=sekil"><button class="ikincil">Şekil destesi</button></a>
+        <a href="deste.html?oyun=pizza"><button class="ikincil">Bütün-yarım-çeyrek destesi</button></a>
+        <a href="deste.html?oyun=hepsi"><button>Tüm kartlar (24 kart)</button></a>
+        <a href="ciktilar/tum-kartlar.pdf" download="Tüm kartlar — Göster ve Öğren.pdf"><button class="ikincil">⬇ Tüm kartları PDF indir</button></a>
+      </div>
+    </div>
+    <div id="izgara" class="kart-izgara"></div>
+  </main>
+
+  <div id="telefon">
+    <button id="telefonKapat" class="ikincil">Kapat</button>
+    <div id="telefonKod"></div>
+    <div id="telefonBilgi"></div>
+    <div class="telefon-ok sol" id="oncekiAlan"></div>
+    <div class="telefon-ok sag" id="sonrakiAlan"></div>
+    <div class="telefon-ipucu">← önceki · sonraki →</div>
+  </div>
+
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="data/kartlar.js"></script>
+  <script src="js/kartlar.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const KOD_CM = 9; // telefon modunda gösterilen kod
+
+    (async () => {
+      await Kartlar.yukle();
+      const kartlar = Kartlar.hepsi();
+
+      $('izgara').innerHTML = kartlar.map((k) => `
+        <div class="panel">
+          <div class="kart-cift">
+            ${kartOnYuzSVG(k)}
+            ${kartArkaYuzSVG(k)}
+          </div>
+          <div class="kart-ad">${k.ad} · kod ${k.id}</div>
+        </div>`).join('');
+
+
+      // ---- Telefon modu ----
+      let sira = 0;
+      function goster() {
+        const k = kartlar[sira];
+        $('telefonKod').innerHTML = kodSVG(k.id, KOD_CM).replace(/width="[^"]+" height="[^"]+"/, '');
+        $('telefonBilgi').innerHTML = `${kartOnYuzSVG(k)}<span>${k.ad} (kod ${k.id})</span>`;
+      }
+      $('telefonBtn').onclick = () => {
+        $('telefon').classList.add('acik');
+        goster();
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      };
+      $('telefonKapat').onclick = () => {
+        $('telefon').classList.remove('acik');
+        if (document.fullscreenElement) document.exitFullscreen();
+      };
+      $('sonrakiAlan').onclick = () => { sira = (sira + 1) % kartlar.length; goster(); };
+      $('oncekiAlan').onclick = () => { sira = (sira - 1 + kartlar.length) % kartlar.length; goster(); };
+    })();
+  </script>
+</body>
+</html>

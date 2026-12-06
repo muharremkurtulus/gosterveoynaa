@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <link rel="stylesheet" href="css/menu.css">
+  <style>
+    .giris { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 1.25rem 1rem; gap: 1rem; }
+    .kahraman { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 1.5rem; min-height: 190px; }
+    .kahraman img { height: clamp(150px, 26vh, 240px); width: auto; animation: salla 3s ease-in-out infinite; transform-origin: 50% 100%; }
+    .kahraman img:nth-of-type(2) { animation-delay: -1.5s; }
+    @keyframes salla { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+    .logo { display: flex; gap: .7rem; align-items: flex-end; }
+    .logo .kart { width: 78px; height: 106px; border-radius: 14px; background: #fff; border: 4px solid currentColor; box-shadow: 0 8px 16px rgba(0,0,0,.1);
+                  display: flex; align-items: center; justify-content: center; font: 800 3rem/1 var(--baslik-yazi); }
+    .logo .kart:nth-child(1) { transform: rotate(-9deg); color: var(--sv1); }
+    .logo .kart:nth-child(2) { transform: translateY(-14px); color: var(--sv2); }
+    .logo .kart:nth-child(3) { transform: rotate(9deg); color: var(--sv3); }
+    .giris h1 { font: 800 clamp(2.6rem, 7vw, 5rem)/1 var(--baslik-yazi); color: #c2504a; text-transform: uppercase; letter-spacing: .01em; margin: .6rem 0 0;
+                text-shadow: 0 4px 0 rgba(194,80,74,.15); }
+    .giris .alt { font: 700 clamp(1.1rem, 2.2vw, 1.5rem) var(--baslik-yazi); color: var(--soluk); margin: 0; }
+    .basla { display: inline-flex; align-items: center; gap: .8rem; margin-top: .6rem; background: #2e9d6a; color: #fff; text-decoration: none;
+             font: 800 clamp(1.6rem, 3.6vw, 2.3rem)/1 var(--baslik-yazi); padding: 1.1rem 3rem; border-radius: 999px; box-shadow: 0 7px 0 #1f7a50; transition: transform .1s, box-shadow .1s; }
+    .basla:active { transform: translateY(5px); box-shadow: 0 2px 0 #1f7a50; }
+    .ogretmen { width: 100%; max-width: 1000px; margin: 0 auto; padding: 0 1.25rem 1.5rem; }
+    .ogretmen h2 { font-size: .95rem; color: var(--soluk); font-weight: 600; margin: 0 0 .6rem; }
+    .kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
+    .kutular a { display: block; background: #fff; border: 1px solid var(--cizgi); border-radius: 14px; padding: .8rem 1rem; text-decoration: none; color: var(--yazi); }
+    .kutular a:hover { border-color: var(--ana); }
+    .kutular strong { display: block; }
+    .kutular span { font-size: .85rem; color: var(--soluk); }
+  </style>
+</head>
+<body class="menu-sayfa">
+  <header class="menu-ust"><span></span><div id="ikonlar"></div></header>
+
+  <main class="giris">
+    <div class="kahraman">
+      <!-- Karakter görselleri gelince (gorseller/karakter) kartların iki yanında durur; yoksa gizlenir. -->
+      <img src="gorseller/karakter/ana-sol.png" alt="" onerror="this.remove()">
+      <div class="logo" aria-hidden="true"><div class="kart">1</div><div class="kart">2</div><div class="kart">3</div></div>
+      <img src="gorseller/karakter/ana-sag.png" alt="" onerror="this.remove()">
+    </div>
+    <h1>Göster ve Öğren</h1>
+    <p class="alt">Kartı göster, öğren.</p>
+    <a class="basla" href="oyunlar.html">Oyunlara Başla <span aria-hidden="true">▶</span></a>
+  </main>
+
+  <section class="ogretmen">
+    <h2>Öğretmen için</h2>
+    <div class="kutular">
+      <a href="nasil-oynanir.html"><strong>Nasıl oynanır?</strong><span>Kılavuz ve PDF</span></a>
+      <a href="kartlar.html"><strong>Kartlar</strong><span>Kartları gör ve yazdır</span></a>
+      <a href="veriler.html"><strong>Veriler ve Grafikler</strong><span>Oturumlar, gelişim, yedek</span></a>
+      <a href="kamera-test.html"><strong>Kamera testi</strong><span>Kart okuma denemesi</span></a>
+      <a href="mesafe-test.html"><strong>Mesafe testi</strong><span>Kart kaç cm'den okunuyor?</span></a>
+    </div>
+  </section>
+
+  <script src="data/oyunlar.js"></script>
+  <script src="js/ust-cubuk.js"></script>
+  <script>document.getElementById('ikonlar').innerHTML = UstCubuk.html(); UstCubuk.kur();</script>
+</body>
+</html>

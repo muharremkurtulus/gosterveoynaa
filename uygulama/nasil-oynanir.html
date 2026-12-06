@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nasıl Oynanır? — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    /* Ekranda okunur, A4'te basılır. Her bölüm sayfa ortasında bölünmez. */
+    @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+    .kilavuz { max-width: 980px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 0 1.4rem 3rem; }
+    .kapak { display: flex; align-items: center; gap: 1.6rem; background: #fff; border-radius: 22px; padding: 1.4rem 1.8rem; box-shadow: 0 8px 24px rgba(0,0,0,.07); margin: 1rem 0 1.4rem; }
+    .kapak h1 { font: 800 clamp(2rem, 4.6vw, 3.2rem)/1 var(--baslik-yazi); color: #c2504a; text-transform: uppercase; margin: 0; }
+    .kapak p { margin: .5rem 0 0; color: var(--soluk); font-size: 1.05rem; }
+    .kapak-kartlar { display: flex; gap: .4rem; flex: none; }
+    .kapak-kartlar svg { width: 64px; height: auto; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+    .kapak-kartlar svg:nth-child(1) { transform: rotate(-8deg); } .kapak-kartlar svg:nth-child(3) { transform: rotate(8deg); }
+    .indir-serit { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.6rem; }
+    .indir-serit button, .indir-serit a { font: 700 1.05rem var(--baslik-yazi); padding: .8rem 1.4rem; border-radius: 999px; text-decoration: none; }
+    .indir-serit .ana { background: #c2504a; border-color: #c2504a; color: #fff; box-shadow: 0 4px 0 #8f3530; }
+    .indir-serit .ikinci { background: #fff; color: var(--yazi); border: 2px solid var(--cizgi); }
+    .indir-serit .not { flex-basis: 100%; margin: 0; }
+    .icindekiler { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.6rem; }
+    .icindekiler a { background: #fff; border: 2px solid var(--cizgi); border-radius: 999px; padding: .35rem .9rem; text-decoration: none; color: var(--yazi); font-weight: 600; font-size: .95rem; }
+
+    .bolum { margin: 0 0 2rem; }
+    .bolum-baslik { display: inline-block; background: #a93a38; color: #fff; font: 800 1.35rem/1 var(--baslik-yazi); text-transform: uppercase; letter-spacing: .03em;
+                    padding: .65rem 2.2rem .65rem 1.1rem; margin-bottom: 1rem; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+    .adimlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; counter-reset: adim; }
+    .adimlar.uclu { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 520px) { .kilavuz { padding: 0 .7rem 2rem; } .adimlar, .adimlar.uclu { grid-template-columns: 1fr !important; } .kilavuz * { min-width: 0; } }
+    @media (max-width: 640px) { .kapak { flex-wrap: wrap; padding: 1rem; gap: 1rem; } .kapak-kartlar svg { width: 48px; } .kapak img { height: 80px !important; } }
+    @media (max-width: 800px) { .adimlar, .adimlar.uclu { grid-template-columns: 1fr 1fr; } }
+    .adim { background: #fff; border-radius: 16px; padding: 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.06); counter-increment: adim; position: relative; break-inside: avoid; }
+    .adim::before { content: counter(adim); position: absolute; top: -.6rem; left: -.4rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #c2504a; color: #fff;
+                    font: 800 1.2rem/2.2rem var(--baslik-yazi); text-align: center; }
+    .adim .cizim { height: 96px; display: flex; align-items: center; justify-content: center; margin-bottom: .5rem; }
+    .adim .cizim svg { height: 100%; width: auto; max-width: 100%; }
+    .tutulan-kart { height: 86%; transform: rotate(-10deg); }
+    .tutulan-kart svg { height: 100%; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+    #cizimKart svg { border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+    .adim h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+    .adim p { margin: 0; font-size: .92rem; color: #4a4a55; }
+
+    .renk-anahtar { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .9rem; }
+    .renk-anahtar span { display: flex; align-items: center; gap: .5rem; background: #fff; border-radius: 12px; padding: .5rem .8rem; font-size: .95rem; }
+    .renk-anahtar i { width: 1.6rem; height: 1.1rem; border-radius: 4px; border: 4px solid; }
+
+    .oyun-bolum { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.07); margin-bottom: 1.4rem; break-inside: avoid; }
+    .oyun-bas { display: flex; align-items: center; gap: 1rem; background: var(--renk); color: #fff; padding: .9rem 1.3rem;
+                background-image: linear-gradient(160deg, rgba(255,255,255,.2), transparent 60%); }
+    .oyun-bas img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.2)); }
+    .oyun-bas h2 { margin: 0; font: 800 1.7rem/1 var(--baslik-yazi); text-transform: uppercase; }
+    .oyun-bas p { margin: .25rem 0 0; font-weight: 600; opacity: .95; }
+    .oyun-bas .sira { margin-left: auto; font: 800 2.6rem/1 var(--baslik-yazi); opacity: .5; }
+    .oyun-govde { padding: 1rem 1.3rem 1.2rem; }
+    .seviye-tablo { width: 100%; border-collapse: separate; border-spacing: 0 .45rem; }
+    .seviye-tablo td { border: 0; padding: .55rem .7rem; vertical-align: top; background: #faf7f1; }
+    .seviye-tablo td:first-child { border-radius: 12px 0 0 12px; width: 6.2rem; }
+    .seviye-tablo td:last-child { border-radius: 0 12px 12px 0; width: 7.5rem; text-align: right; font-weight: 800; font-size: .82rem; color: var(--sv); }
+    .sv-rozet { display: inline-block; background: var(--sv); color: #fff; border-radius: 10px; padding: .25rem .55rem; font: 800 .95rem/1.1 var(--baslik-yazi); text-align: center; }
+    .sv-rozet small { display: block; font-size: .6rem; letter-spacing: .06em; }
+    .seviye-tablo strong { display: block; color: var(--sv); }
+    .seviye-tablo .yon { color: var(--soluk); font-style: italic; }
+    .oyun-alt { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .5rem; font-size: .93rem; }
+    .oyun-alt div { background: #fbf3e2; border-radius: 12px; padding: .6rem .8rem; }
+    @media (max-width: 700px) { .oyun-alt { grid-template-columns: 1fr; } }
+    .ipucu-liste { background: #fff; border-radius: 16px; padding: 1rem 1.2rem 1rem 2.4rem; margin: 0; box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+    .ipucu-liste li { margin: .3rem 0; }
+    .alt-bilgi { color: var(--soluk); font-size: .85rem; text-align: center; margin-top: 2rem; }
+
+    @media print {
+      .menu-sayfa { background: #fff; }
+      .menu-ust, .indir-serit, .icindekiler { display: none !important; }
+      .kilavuz { max-width: none; padding: 0; }
+      .kapak, .adim, .oyun-bolum, .ipucu-liste, .renk-anahtar span { box-shadow: none; border: 1px solid #e4ddcf; }
+      .bolum { break-inside: auto; }
+      .bolum-baslik { display: table; break-after: avoid; page-break-after: avoid; }
+      .adimlar { grid-template-columns: repeat(4, 1fr) !important; gap: 3mm; }
+      .adimlar.uclu { grid-template-columns: repeat(3, 1fr) !important; }
+      .adim .cizim { height: 70px; }
+      .adim p { font-size: 9pt; }
+      .oyun-bolum { margin-bottom: 5mm; }
+      .ipucu-liste, .renk-anahtar { break-inside: avoid; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+      .cihazlar-serit { background:#fff; border-radius:18px; padding:1.1rem 1.3rem; margin:1rem 0 1.4rem; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+    .cihazlar-serit h2 { margin:0 0 .3rem; font-size:1.25rem; }
+    .cihazlar-serit p { margin:0 0 .8rem; }
+    .cihaz-liste { display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; }
+    .cihaz { display:flex; flex-direction:column; align-items:center; text-align:center; gap:.2rem; background:#faf6ee; border-radius:14px; padding:.7rem .5rem; }
+    .cihaz svg { width:64px; height:48px; }
+    .cihaz span { font-size:.85rem; color:#5d5d68; }
+    @media (max-width:640px) { .cihaz-liste { grid-template-columns:repeat(2,1fr); } }
+    @media print { .cihazlar-serit { break-inside:avoid; box-shadow:none; border:1px solid #ddd; } }
+  </style>
+</head>
+<body class="menu-sayfa">
+  <header class="menu-ust ekran">
+    <div class="menu-serit"><span class="serit-rozet">?</span><span class="serit-yazi">Göster ve Öğren<br><b>Kılavuz</b></span></div>
+    <div id="ikonlar"></div>
+  </header>
+
+  <main class="kilavuz">
+    <section class="kapak">
+      <div class="kapak-kartlar" id="kapakKartlar" aria-hidden="true"></div>
+      <div>
+        <h1>Nasıl oynanır?</h1>
+        <p>Öğretmen ve aile için kısa kılavuz. Öğrenci ekrana dokunmaz; cevabını <b>kartı kameraya göstererek</b> verir.</p>
+      </div>
+      <img src="gorseller/karakter/rehber.png" alt="" style="height:120px; margin-left:auto" onerror="this.remove()">
+    </section>
+
+    <div class="indir-serit">
+      <button class="ana" onclick="window.print()">PDF olarak indir</button>
+      <a class="ikinci" href="ciktilar/nasil-oynanir.pdf" download>Hazır PDF dosyası</a>
+      <a class="ikinci" href="kartlar.html">Kartları yazdır</a>
+      <p class="not">"PDF olarak indir"e basınca açılan pencerede hedef olarak <b>PDF olarak kaydet</b>'i seçin.</p>
+    </div>
+
+    <section class="cihazlar-serit" aria-label="Uygun cihazlar">
+      <h2>Hangi cihazda oynanır?</h2>
+      <p>Kamerası olan ve Chrome ya da Edge açabilen <b>her cihazda</b> çalışır. Ekran küçülünce düzen kendini ayarlar. İnternet gerekmez. <small>(Tablet ve telefonda tarayıcı, kamerayı yalnız <b>https</b> ile başlayan bir adreste açar.)</small></p>
+      <div class="cihaz-liste"><div class="cihaz"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="6" width="44" height="28" rx="3" fill="#2b2b33"/><rect x="13" y="9" width="38" height="22" fill="#e8f0fb"/><path d="M4 38h56l-4 5H8z" fill="#6b6b76"/><circle cx="32" cy="7.5" r="1.2" fill="#2e9d6a"/></svg><b>Bilgisayar</b><span>Dizüstünün kendi kamerası ya da USB kamera</span></div><div class="cihaz"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="14" y="4" width="36" height="40" rx="5" fill="#2b2b33"/><rect x="17" y="8" width="30" height="32" fill="#e8f0fb"/><circle cx="32" cy="6" r="1.2" fill="#2e9d6a"/></svg><b>Tablet</b><span>Ön kamera; tableti bir standa yaslayın</span></div><div class="cihaz"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="6" width="56" height="32" rx="3" fill="#2b2b33"/><rect x="7" y="9" width="50" height="26" fill="#e8f0fb"/><path d="M30 38h4v6h-4z M22 44h20" stroke="#6b6b76" stroke-width="2"/><rect x="28" y="2" width="8" height="4" rx="1" fill="#2e9d6a"/></svg><b>Akıllı tahta</b><span>Tahtanın kamerası ya da üstüne USB kamera</span></div><div class="cihaz"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="22" y="4" width="20" height="40" rx="4" fill="#2b2b33"/><rect x="24.5" y="8" width="15" height="31" fill="#e8f0fb"/><circle cx="32" cy="6" r="1" fill="#2e9d6a"/></svg><b>Telefon</b><span>Küçük ekran; birebir çalışmada uygun</span></div></div>
+    </section>
+
+    <nav class="icindekiler">
+      <a href="#hazirlik">Başlamadan önce</a><a href="#oyunsirasinda">Oyun sırasında</a>
+      <a href="#oyunlarBolum">Oyunlar</a><a href="#bitince">Oyun bitince</a><a href="#ipuclari">İpuçları</a>
+    </nav>
+
+    <section class="bolum" id="hazirlik">
+      <div class="bolum-baslik">Başlamadan önce</div>
+      <div class="adimlar">
+        <div class="adim"><div class="cizim" id="cizimKart"></div>
+          <h3>Kartları yazdırın</h3><p>Kartlar sayfasından oyunun destesini önlü arkalı basın, kesin. Kalın kâğıt ya da laminasyon iyi olur.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><rect x="20" y="10" width="120" height="70" rx="6" fill="#2b2b33"/><rect x="26" y="16" width="108" height="58" rx="3" fill="#e8f0fb"/>
+              <circle cx="80" cy="7" r="5" fill="#2e9d6a"/><path d="M80 12 l-26 70 M80 12 l26 70" stroke="#2e9d6a" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>
+              <rect x="70" y="80" width="20" height="14" fill="#6b6b76"/></svg></div>
+          <h3>Kamerayı yerleştirin</h3><p>Kamera ekranın üstünde ya da önünde, öğrenciye dönük dursun. Tablet ya da telefon bir standa yaslanabilir. Öğrenci 0,5–1,5 m uzakta olabilir.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><path d="M8 88 C30 88, 30 30, 56 30 S 82 76, 106 76 S 136 24, 152 20" fill="none" stroke="#f3e9d3" stroke-width="14" stroke-linecap="round"/>
+              <path d="M8 88 C30 88, 30 30, 56 30 S 82 76, 106 76 S 136 24, 152 20" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6"/>
+              <rect x="40" y="14" width="32" height="32" rx="6" fill="#e8604f"/><rect x="90" y="60" width="32" height="32" rx="6" fill="#e9a92c"/>
+              <path d="M148 4v24" stroke="#6b6b76" stroke-width="3"/><path d="M149 5h12l-3 5 3 5h-12z" fill="#e8604f"/></svg></div>
+          <h3>Oyunu seçin</h3><p>Oyunlar sayfasındaki yolda bir durağa dokunun. Oyunlar 1'den 6'ya, ders kitabındaki tema sırasıyla dizilidir.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><rect x="6" y="18" width="46" height="64" rx="8" fill="#fff" stroke="#e0574f" stroke-width="4"/><path d="M8 26a8 8 0 0 1 8-6h20a22 22 0 0 1-28 24z" fill="#e0574f"/>
+              <rect x="57" y="18" width="46" height="64" rx="8" fill="#fff" stroke="#eee6d8" stroke-width="3"/><path d="M59 26a8 8 0 0 1 8-6h20a22 22 0 0 1-28 24z" fill="#eaa52f"/>
+              <rect x="108" y="18" width="46" height="64" rx="8" fill="#fff" stroke="#eee6d8" stroke-width="3"/><path d="M110 26a8 8 0 0 1 8-6h20a22 22 0 0 1-28 24z" fill="#2e9d8a"/></svg></div>
+          <h3>Seviyeyi seçip başlayın</h3><p>Seviye 1 en kolayıdır. Soru sayısını (ve varsa sayı ya da şekil seçeneğini) seçip <b>Başla</b>'ya basın.</p></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="oyunsirasinda">
+      <div class="bolum-baslik">Oyun sırasında</div>
+      <div class="adimlar uclu">
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><path d="M40 38h18l22-18v60L58 62H40z" fill="#3b7dd8"/><path d="M92 36a20 20 0 0 1 0 28M102 26a34 34 0 0 1 0 48" stroke="#3b7dd8" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div>
+          <h3>Yönergeyi dinler</h3><p>Ekranda kısa bir yönerge yazar ve okunur: "Elmaları say." Mavi hoparlör yönergeyi tekrar okur; <b>Ses</b> düğmesi sesi kapatıp açar.</p></div>
+        <div class="adim"><div class="cizim" id="cizimGoster"></div>
+          <h3>Kartı gösterir</h3><p>Öğrenci cevabın kartını kameraya tutar. Kartın iki yüzü de okunur; ters tutulsa da olur.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><circle cx="80" cy="50" r="38" fill="#2e9d6a"/><path d="M62 51l12 12 24-26" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Sonucu görür</h3><p>Doğru cevapta kısa bir kutlama olur ve sıradaki soru gelir. Kırmızı çarpı ya da ceza yoktur.</p></div>
+      </div>
+      <div class="renk-anahtar">
+        <span><i style="border-color:#ded8cb"></i> Köşedeki kamera gri: kart yok</span>
+        <span><i style="border-color:#e0a030"></i> Sarı: kart görüldü, okunuyor</span>
+        <span><i style="border-color:#2e9d6a"></i> Yeşil: kart okundu</span>
+      </div>
+      <div style="break-inside: avoid"><h3 style="margin:1.4rem 0 .5rem">Yardım basamakları</h3>
+      <ol class="ipucu-liste">
+        <li><b>İlk yanlışta</b> "Tekrar bak." denir ve oyun ipucu verir (örneğin nesneler birlikte sayılır).</li>
+        <li><b>İkinci yanlışta</b> doğru kart ekranda gösterilir; öğrenci aynı kartı bulup gösterir.</li>
+        <li><b>20 saniye</b> kart gelmezse yönerge yumuşakça tekrarlanır. Bu, yanlış sayılmaz.</li>
+      </ol></div>
+    </section>
+
+    <section class="bolum" id="oyunlarBolum">
+      <div class="bolum-baslik">Oyunlar</div>
+      <div id="oyunListesi"></div>
+    </section>
+
+    <section class="bolum" id="bitince">
+      <div class="bolum-baslik">Oyun bitince</div>
+      <div class="adimlar uclu">
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><rect x="20" y="58" width="30" height="34" rx="4" fill="#2e9d6a"/><rect x="65" y="30" width="30" height="62" rx="4" fill="#e0a030"/><rect x="110" y="72" width="30" height="20" rx="4" fill="#e0574f"/></svg></div>
+          <h3>Özeti okuyun</h3><p>Her soru <b>Yardımsız</b>, <b>Yardımla</b> ya da <b>Geliştirilmeli</b> olarak sayılır. Bu, programın izleme ölçeğidir.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><rect x="48" y="8" width="64" height="84" rx="6" fill="#fff" stroke="#2e9d6a" stroke-width="4"/><path d="M60 30h40M60 46h40M60 62h40M60 78h24" stroke="#2e9d6a" stroke-width="5"/></svg></div>
+          <h3>Sonuçları indirin</h3><p><b>Sonuçları indir</b> Excel'de açılan bir tablo verir. <b>Raporu indir</b> yazdırılabilir rapor açar.</p></div>
+        <div class="adim"><div class="cizim">
+            <svg viewBox="0 0 160 100"><rect x="30" y="30" width="100" height="40" rx="10" fill="#fff" stroke="#3b7dd8" stroke-width="4"/><text x="80" y="58" text-anchor="middle" font-size="22" font-weight="700" fill="#3b7dd8" font-family="system-ui">Ö1</text></svg></div>
+          <h3>Öğrenci kodu</h3><p>İsterseniz rapora <b>Ö1, Ö2</b> gibi bir kod yazın. Öğrenci adı yazılmaz, kamera görüntüsü kaydedilmez.</p></div>
+      </div>
+    </section>
+
+    <section class="bolum" id="ipuclari">
+      <div class="bolum-baslik">İpuçları</div>
+      <ul class="ipucu-liste">
+        <li>Oda aydınlık olsun; kameranın arkasında pencere ya da güçlü ışık olmasın.</li>
+        <li>Kartı kenarından tutun; parmaklar siyah-beyaz kodun üstünü kapatmasın.</li>
+        <li>Kart yokken denemek için klavyeden rakam tuşlarına basılabilir (Şekil Avı'nda 1–4, Pizzayı Tamamla'da 1–9; kurulum ekranının altında yazar).</li>
+        <li>İlk derslerde Seviye 1 ile ve 5 soruyla başlayın. Öğrenci rahatladıkça seviyeyi artırın.</li>
+        <li>Kamera okumuyorsa ana sayfadaki <b>Kamera testi</b> ile kartı deneyin.</li>
+      </ul>
+    </section>
+
+    <p class="alt-bilgi">Göster ve Öğren · TÜBİTAK 2204-B · Öğrenme çıktıları: MEB Özel Eğitim Matematik Dersi Öğretim Programı</p>
+  </main>
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="data/kartlar.js"></script>
+  <script src="js/kartlar.js"></script>
+  <script src="data/oyunlar.js"></script>
+  <script src="js/ust-cubuk.js"></script>
+  <script>
+    document.getElementById('ikonlar').innerHTML = UstCubuk.html({ geri: 'index.html' });
+    UstCubuk.kur();
+
+    const SV_RENK = ['var(--sv1)', 'var(--sv2)', 'var(--sv3)'];
+    const deger = (v) => v.replace(/^"|"$/g, '');
+    document.getElementById('oyunListesi').innerHTML = OYUN_KATALOGU.map((o, i) => `
+      <article class="oyun-bolum" style="--renk:${o.renk}">
+        <header class="oyun-bas">
+          <img src="${o.resim}" alt="">
+          <div><h2>${o.ad}</h2><p>${o.tema} · ${o.kisa}</p></div>
+          <span class="sira">${i + 1}</span>
+        </header>
+        <div class="oyun-govde">
+          <table class="seviye-tablo">
+            ${o.seviyeler.map((s, j) => `
+              <tr style="--sv:${SV_RENK[j]}">
+                <td><span class="sv-rozet"><small>SEVİYE</small>0${j + 1}</span></td>
+                <td><strong>${s.ad}</strong>${s.ekran} <span class="yon">${s.yonerge}</span></td>
+                <td>${s.cikti}</td>
+              </tr>`).join('')}
+          </table>
+          <div class="oyun-alt">
+            <div><b>Yardım:</b> ${o.yardim}</div>
+            <div><b>Kartlar:</b> ${DESTE_ADLARI[o.deste]}</div>
+          </div>
+        </div>
+      </article>`).join('');
+
+    // Kapak ve çizimlerde gerçek kartlar kullanılır
+    (async () => {
+      await Kartlar.yukle();
+      const kart = (tur, d) => Kartlar.hepsi().find((k) => k.tur === tur && k.deger === d);
+      document.getElementById('kapakKartlar').innerHTML =
+        [kart('rakam', 3), kart('sekil', 'ucgen'), kart('parca', 'yarim')].filter(Boolean).map((k) => kartOnYuzSVG(k)).join('');
+      document.getElementById('cizimKart').innerHTML = kartOnYuzSVG(kart('rakam', 5));
+      document.getElementById('cizimGoster').innerHTML = `<span class="tutulan-kart">${kartOnYuzSVG(kart('rakam', 3))}</span>
+        <svg viewBox="0 0 90 100"><path d="M6 56 L44 40" stroke="#2e9d6a" stroke-width="3" stroke-dasharray="4 4"/>
+          <rect x="40" y="14" width="46" height="34" rx="5" fill="#2b2b33"/><circle cx="63" cy="31" r="9" fill="#e8f0fb"/><circle cx="63" cy="31" r="4" fill="#2b2b33"/></svg>`;
+      document.body.dataset.hazir = '1';
+    })();
+  </script>
+</body>
+</html>

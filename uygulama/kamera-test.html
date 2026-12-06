@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kamera ve Kod Okuma Testi — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+</head>
+<body>
+  <header class="ust">
+    <a href="index.html">← Ana sayfa</a>
+    <strong>Kamera ve Kod Okuma Testi</strong>
+  </header>
+
+  <main class="icerik ekran">
+    <div class="kontroller">
+      <label>Kamera: <select id="kameraSec"></select></label>
+      <label><input type="checkbox" id="ayna"> Ayna görüntü</label>
+      <label><input type="checkbox" id="sesli"> Okunan kartı sesli söyle</label>
+      <label>Kabul için kare sayısı:
+        <select id="kararlilik">
+          <option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option>
+        </select>
+      </label>
+      <button class="ikincil" onclick="window.print()">Test kodlarını yazdır</button>
+    </div>
+
+    <div class="izgara">
+      <div id="kameraKutu" class="kamera-kutu">
+        <video id="video"></video>
+        <canvas id="cizim"></canvas>
+      </div>
+
+      <div class="panel">
+        <div id="sonuc" class="buyuk-sonuc">Kart bekleniyor</div>
+        <div class="cubuk" title="Kabul için ilerleme"><div id="ilerleme"></div></div>
+        <dl class="durum">
+          <dt>Şu an görülen kod</dt><dd id="gorulen">—</dd>
+          <dt>Açı / yön</dt><dd id="aci">—</dd>
+          <dt>Kodun görüntüdeki boyutu</dt><dd id="boyut">—</dd>
+          <dt>Saniyedeki inceleme (FPS)</dt><dd id="fps">—</dd>
+        </dl>
+        <h2 style="margin-top:1rem">Okunan kartlar</h2>
+        <div id="gunluk" class="gunluk not">Henüz kart okunmadı.</div>
+      </div>
+    </div>
+
+    <p class="not">
+      Turuncu çerçeve: kod görülüyor, henüz kabul edilmedi. Yeşil çerçeve: kart kabul edildi.
+      Kırmızı nokta kodun sol üst köşesidir; kartı çevirince yön değişir.
+      Kamera görüntüsü hiçbir yere kaydedilmez.
+    </p>
+  </main>
+
+  <!-- Yazdırınca çıkan sayfa: 0–5 numaralı test kodları, 9 cm -->
+  <section class="yalniz-baski" id="baskiAlani"></section>
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="js/kamera-secici.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const YONLER = { 0: 'dik (0°)', 90: 'sağa yatık (90°)', 180: 'ters (180°)', 270: 'sola yatık (270°)' };
+    let okuyucu;
+    let okunanlar = [];
+
+    // Yazdırma sayfası: 6 test kodu, her biri 9 cm
+    $('baskiAlani').innerHTML = [0, 1, 2, 3, 4, 5].map((id) =>
+      `<div style="display:inline-block;margin:0.6cm;text-align:center;font:14pt sans-serif">
+         ${kodSVG(id, 9)}<br>Kod ${id} · 9 cm
+       </div>`).join('');
+
+    function sesliSoyle(metin) {
+      if (!$('sesli').checked || !window.speechSynthesis) return;
+      const s = new SpeechSynthesisUtterance(metin);
+      s.lang = 'tr-TR';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(s);
+    }
+
+    function okuyucuyuKur(video) {
+      if (okuyucu) okuyucu.durdur();
+      okuyucu = new KartOkuyucu(video, {
+        kararlilik: Number($('kararlilik').value),
+        kartOkundu(kart) {
+          $('sonuc').textContent = `Kart ${kart.id}`;
+          $('sonuc').classList.add('okundu');
+          okunanlar.unshift(`${new Date().toLocaleTimeString('tr-TR')} — Kod ${kart.id}, ${YONLER[kart.ceyrek]}`);
+          $('gunluk').innerHTML = okunanlar.slice(0, 30).map((s) => `<div>${s}</div>`).join('');
+          sesliSoyle(`Kart ${kart.id}`);
+        },
+        kartIndirildi() {
+          $('sonuc').textContent = 'Kart bekleniyor';
+          $('sonuc').classList.remove('okundu');
+        },
+        herKare(s) {
+          kodlariCiz($('cizim'), video, s);
+          const k = s.secilen;
+          $('gorulen').textContent = k ? `Kod ${k.id}` + (s.kodlar.length > 1 ? ` (+${s.kodlar.length - 1} kod daha)` : '') : '—';
+          $('aci').textContent = k ? `${k.aci.toFixed(0)}° → ${YONLER[k.ceyrek]}` : '—';
+          $('boyut').textContent = k ? `${k.boyutPx.toFixed(0)} piksel` : '—';
+          $('fps').textContent = s.fps.toFixed(0);
+          $('ilerleme').style.width = `${Math.min(1, s.adaySayisi / s.kararlilik) * 100}%`;
+        },
+      });
+      okuyucu.baslat();
+    }
+
+    $('kararlilik').addEventListener('change', () => okuyucu && okuyucuyuKur($('video')));
+    kamerayiHazirla(okuyucuyuKur);
+  </script>
+</body>
+</html>

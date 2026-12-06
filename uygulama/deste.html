@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kart Destesi — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    /* A4 sayfa, kenar boşluğu sıfır: yerleşimi biz yapıyoruz */
+    @page { size: A4 portrait; margin: 0; }
+    .sayfa { width: 210mm; height: 297mm; position: relative; background: #fff; overflow: hidden;
+             page-break-after: always; break-after: page; }
+    .sayfa:last-child { page-break-after: auto; break-after: auto; }
+    .yuva { position: absolute; width: 100mm; height: 140mm; }
+    .yuva > svg { display: block; width: 100mm; height: 140mm; }
+    .kesim { position: absolute; background: #9a9aa4; }
+    .sayfa-bilgi { position: absolute; top: 2.5mm; left: 12mm; font: 7pt system-ui, sans-serif; color: #9a9aa4; }
+
+    @media screen {
+      body { background: #e9e5dc; }
+      .sayfalar { display: flex; flex-direction: column; align-items: center; gap: 8mm; padding: 8mm 0; }
+      .sayfa { box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+    }
+    /* Ekranda küçük cihazlarda A4 sayfayı sığacak kadar küçült (baskı etkilenmez) */
+    @media screen and (max-width: 840px) { .sayfa { zoom: .8; } }
+    @media screen and (max-width: 640px) { .sayfa { zoom: .55; } }
+    @media screen and (max-width: 420px) { .sayfa { zoom: .42; } }
+    @media print {
+      .ekran { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <header class="ust ekran">
+    <a href="kartlar.html">← Kartlar</a>
+    <strong id="baslik">Kart Destesi</strong>
+  </header>
+
+  <div class="icerik ekran">
+    <div class="panel">
+      <h2>Önlü arkalı doğru çıkması için</h2>
+      <ol>
+        <li>Yazdır'a basın. Yazdırma penceresinde <b>Ölçek: %100 / Gerçek boyut</b> (Sayfaya sığdır <u>kapalı</u>),
+          <b>Kenar boşlukları: Yok</b>, <b>Arka plan grafikleri: açık</b>.</li>
+        <li><b>Çift taraflı → Uzun kenardan çevir</b> seçin. Sayfa sırası değiştirmeyin: 1. sayfa ön yüz, 2. sayfa onun arka yüzü…</li>
+        <li>Önce <b>yalnızca ilk kâğıdı</b> (sayfa 1–2) basıp ışığa tutun: arka yüzdeki kodlar ön yüzdeki kartların tam arkasına denk gelmeli.</li>
+        <li>Kalın kâğıt (en az 200–250 g) kullanın ya da kestikten sonra lamine edin. İnce kâğıtta arka yüz öne gölge yapar.</li>
+        <li>Ön yüzdeki köşe çizgilerinden kesin. Her kart 10 × 14 cm.</li>
+      </ol>
+      <p class="not">Ön yüzün altındaki küçük kod sayesinde kart ters tutulsa da okunur. Arka yüzdeki büyük kod uzaktan okunması içindir.</p>
+      <div class="kontroller" style="margin:0"><button onclick="window.print()">Yazdır / PDF olarak kaydet</button></div>
+    </div>
+  </div>
+
+  <div class="sayfalar" id="sayfalar"></div>
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="data/kartlar.js"></script>
+  <script src="js/kartlar.js"></script>
+  <script>
+    /*
+      A4'e 2 x 2 = 4 kart. Arka sayfada sütunlar yer değiştirir (soldaki kart sağa geçer),
+      çünkü kâğıt uzun kenardan çevrilince sol ile sağ yer değiştirir.
+    */
+    const SOL_BOSLUK = (210 - 2 * KART.W) / 2;   // 5 mm
+    const UST_BOSLUK = (297 - 2 * KART.H) / 2;   // 8.5 mm
+
+    const DESTELER = {
+      toplama: { ad: 'Rakam kartları (0–10)', kartlar: (k) => k.tur === 'rakam' },
+      rakam: { ad: 'Rakam kartları (0–10)', kartlar: (k) => k.tur === 'rakam' },
+      sekil: { ad: 'Şekil kartları', kartlar: (k) => k.tur === 'sekil' },
+      pizza: { ad: 'Bütün, yarım, çeyrek kartları', kartlar: (k) => k.tur === 'parca' },
+      hepsi: { ad: 'Tüm kartlar', kartlar: () => true },
+    };
+    const oyunAnahtari = new URLSearchParams(location.search).get('oyun') || 'toplama';
+    const deste = DESTELER[oyunAnahtari] || DESTELER.toplama;
+    document.getElementById('baslik').textContent = `Kart Destesi — ${deste.ad}`;
+    document.title = `${deste.ad} — Göster ve Öğren`;
+
+    function kapakOn() {
+      const { W, H } = KART;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
+        <rect width="${W}" height="${H}" fill="#fff"/>
+        <rect x="0.25" y="0.25" width="${W - 0.5}" height="${H - 0.5}" fill="none" stroke="#d8d2c4" stroke-width="0.5"/>
+        <text x="${W / 2}" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="#2b2b33" font-family="system-ui, sans-serif">Göster ve Öğren</text>
+        <text x="${W / 2}" y="68" text-anchor="middle" font-size="8" fill="#3b7dd8" font-family="system-ui, sans-serif">${deste.ad}</text>
+        <text x="${W / 2}" y="84" text-anchor="middle" font-size="4" fill="#6b6b76" font-family="system-ui, sans-serif">TÜBİTAK 2204-B</text></svg>`;
+    }
+    function kapakArka() {
+      const { W, H } = KART;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
+        <rect width="${W}" height="${H}" fill="#fff"/>
+        <text x="${W / 2}" y="62" text-anchor="middle" font-size="5" fill="#6b6b76" font-family="system-ui, sans-serif">Kartı kameraya göster.</text>
+        <text x="${W / 2}" y="72" text-anchor="middle" font-size="5" fill="#6b6b76" font-family="system-ui, sans-serif">İki yüzü de okunur.</text></svg>`;
+    }
+
+    function kesimIsaretleri() {
+      let h = '';
+      const xs = [SOL_BOSLUK, SOL_BOSLUK + KART.W, SOL_BOSLUK + 2 * KART.W];
+      const ys = [UST_BOSLUK, UST_BOSLUK + KART.H, UST_BOSLUK + 2 * KART.H];
+      for (const x of xs) {
+        h += `<div class="kesim" style="left:${x - 0.15}mm;top:0;width:.3mm;height:${UST_BOSLUK - 1.5}mm"></div>`;
+        h += `<div class="kesim" style="left:${x - 0.15}mm;top:${297 - UST_BOSLUK + 1.5}mm;width:.3mm;height:${UST_BOSLUK - 1.5}mm"></div>`;
+      }
+      for (const y of ys) {
+        h += `<div class="kesim" style="top:${y - 0.15}mm;left:0;height:.3mm;width:${SOL_BOSLUK - 1.5}mm"></div>`;
+        h += `<div class="kesim" style="top:${y - 0.15}mm;left:${210 - SOL_BOSLUK + 1.5}mm;height:.3mm;width:${SOL_BOSLUK - 1.5}mm"></div>`;
+      }
+      return h;
+    }
+
+    (async () => {
+      await Kartlar.yukle();
+      const kartlar = Kartlar.hepsi().filter(deste.kartlar);
+      const yuzler = kartlar.map((k) => ({ on: kartOnYuzSVG(k), arka: kartArkaYuzSVG(k) }));
+      // Boş kalan yuvalara kapak kartı
+      while (yuzler.length % 4 !== 0) yuzler.push({ on: kapakOn(), arka: kapakArka() });
+
+      const kagitSayisi = yuzler.length / 4;
+      let html = '';
+      for (let s = 0; s < kagitSayisi; s++) {
+        const dortlu = yuzler.slice(s * 4, s * 4 + 4);
+        let on = '', arka = '';
+        dortlu.forEach((y, i) => {
+          const sutun = i % 2, satir = Math.floor(i / 2);
+          const top = UST_BOSLUK + satir * KART.H;
+          on += `<div class="yuva" style="left:${SOL_BOSLUK + sutun * KART.W}mm;top:${top}mm">${y.on}</div>`;
+          arka += `<div class="yuva" style="left:${SOL_BOSLUK + (1 - sutun) * KART.W}mm;top:${top}mm">${y.arka}</div>`;
+        });
+        html += `<div class="sayfa">${kesimIsaretleri()}<div class="sayfa-bilgi">${deste.ad} · kâğıt ${s + 1}/${kagitSayisi} · ÖN YÜZ</div>${on}</div>`;
+        html += `<div class="sayfa"><div class="sayfa-bilgi">${deste.ad} · kâğıt ${s + 1}/${kagitSayisi} · ARKA YÜZ (uzun kenardan çevir)</div>${arka}</div>`;
+      }
+      document.getElementById('sayfalar').innerHTML = html;
+      document.body.dataset.hazir = '1';
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesafe Testi — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    .boyut-kutu { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0 1rem; }
+    .boyut-kutu span { padding: .3rem .7rem; border-radius: 999px; background: var(--zemin); font-weight: 600; }
+    .boyut-kutu span.gorunuyor { background: #dff3e8; color: var(--yesil); }
+    .baski-kod { display: inline-block; margin: .5cm; text-align: center; font: 13pt sans-serif; break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <a href="index.html">← Ana sayfa</a>
+    <strong>Mesafe Testi</strong>
+  </header>
+
+  <main class="icerik ekran">
+    <div class="panel" style="margin-bottom:1.25rem">
+      <h2>Nasıl yapılır?</h2>
+      <ol>
+        <li><button class="ikincil" onclick="window.print()">Test sayfasını yazdır</button>
+          Yazdırırken ölçeği <b>%100 / Gerçek boyut</b> seçin. Sonra siyah kareleri cetvelle ölçüp doğru boyutta çıktığını kontrol edin.</li>
+        <li>Kamerayı sabitleyin. Yere metre şeridi ya da bant ile 30, 50, 100, 150, 200 cm… işaretleri koyun.</li>
+        <li>Kodu işaretli uzaklıkta kameraya doğru tutun, aşağıya uzaklığı yazın ve <b>Ölç</b>'e basın. Ölçüm 5 saniye sürer.</li>
+        <li>Sonuçlar tabloya eklenir. Bitince <b>CSV indir</b> ile Excel'de açabilirsiniz.</li>
+      </ol>
+    </div>
+
+    <div class="kontroller">
+      <label>Kamera: <select id="kameraSec"></select></label>
+      <label><input type="checkbox" id="ayna"> Ayna görüntü</label>
+      <label>İnceleme genişliği:
+        <select id="islemGen"><option value="640">640 px (hızlı)</option><option value="960">960 px</option><option value="1280" selected>1280 px (uzak)</option></select>
+      </label>
+    </div>
+
+    <div class="izgara">
+      <div id="kameraKutu" class="kamera-kutu">
+        <video id="video"></video>
+        <canvas id="cizim"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Şu an görülen kodlar</h2>
+        <div class="boyut-kutu" id="gorulenler"></div>
+
+        <h2>Ölçüm</h2>
+        <div class="kontroller">
+          <label>Kod: <select id="kodSec"></select></label>
+          <label>Uzaklık (cm): <input id="uzaklik" type="number" min="10" max="1000" step="10" value="100" style="width:6rem"></label>
+        </div>
+        <div class="kontroller">
+          <label>Not (ışık, açı…): <input id="not" type="text" placeholder="örn. tavan ışığı, düz" style="width:14rem"></label>
+        </div>
+        <div class="kontroller">
+          <button id="olcBtn">Ölç (5 sn)</button>
+          <span id="olcDurum" class="not"></span>
+        </div>
+        <div class="cubuk"><div id="olcIlerleme"></div></div>
+        <p class="not">Kamera çözünürlüğü: <span id="cozunurluk">—</span></p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:1.25rem">
+      <div class="kontroller" style="justify-content:space-between">
+        <h2 style="margin:0">Sonuçlar</h2>
+        <span>
+          <button class="ikincil" id="temizleBtn">Tabloyu temizle</button>
+          <button id="csvBtn">CSV indir</button>
+        </span>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Saat</th><th>Kod boyutu</th><th>Uzaklık</th><th>Okuma oranı</th><th>Görüntüdeki boyut</th><th>Kamera / inceleme</th><th>FPS</th><th>Not</th></tr></thead>
+        <tbody id="tablo"></tbody>
+      </table></div>
+      <p class="not">Okuma oranı: 5 saniyede incelenen karelerin yüzde kaçında kod okundu. %90 ve üstü güvenilir kabul edilebilir.</p>
+    </div>
+  </main>
+
+  <section class="yalniz-baski" id="baskiAlani"></section>
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="js/kamera-secici.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Test kodları: her boyuta ayrı kod numarası verilir, böylece aynı anda
+    // birden fazla kod görünse bile hangisinin okunduğu bilinir.
+    const TEST_KODLARI = [
+      { id: 40, cm: 3 },
+      { id: 41, cm: 5 },
+      { id: 42, cm: 8 },
+      { id: 43, cm: 9 },
+    ];
+    const cmBul = (id) => (TEST_KODLARI.find((t) => t.id === id) || {}).cm;
+
+    $('baskiAlani').innerHTML =
+      '<p style="font:12pt sans-serif">Göster ve Öğren — Mesafe testi kodları. Ölçek %100 yazdırın; siyah karenin kenarı yazan boyutta olmalı.</p>' +
+      TEST_KODLARI.map((t) => `<div class="baski-kod">${kodSVG(t.id, t.cm)}<br>${t.cm} cm (kod ${t.id})</div>`).join('');
+
+    $('kodSec').innerHTML = TEST_KODLARI.map((t) => `<option value="${t.id}">${t.cm} cm (kod ${t.id})</option>`).join('');
+    $('gorulenler').innerHTML = TEST_KODLARI.map((t) => `<span id="g${t.id}">${t.cm} cm</span>`).join('');
+
+    // ---- Ölçüm ----
+    let olcum = null;   // { id, cm, uzaklik, baslangic, kare, okunan, boyutlar[] }
+    const SURE = 5000;
+    let sonuclar = JSON.parse(localStorage.getItem('gv-mesafe') || '[]');
+
+    function tabloyuCiz() {
+      $('tablo').innerHTML = sonuclar.map((s) => `<tr>
+        <td>${s.saat}</td><td>${s.kodCm} cm</td><td>${s.uzaklikCm} cm</td>
+        <td><b>%${s.oran}</b></td><td>${s.boyutPx ? s.boyutPx + ' px' : '—'}</td><td>${s.cozunurluk} / ${s.islemGenisligi}</td><td>${s.fps}</td><td>${s.not || ''}</td></tr>`).join('')
+        || '<tr><td colspan="8" class="not">Henüz ölçüm yok.</td></tr>';
+      localStorage.setItem('gv-mesafe', JSON.stringify(sonuclar));
+    }
+    tabloyuCiz();
+
+    $('olcBtn').addEventListener('click', () => {
+      const id = Number($('kodSec').value);
+      olcum = { id, cm: cmBul(id), uzaklik: Number($('uzaklik').value), baslangic: performance.now(), kare: 0, okunan: 0, boyutlar: [] };
+      $('olcBtn').disabled = true;
+      $('olcDurum').textContent = 'Ölçülüyor… kodu sabit tutun.';
+    });
+
+    function olcumKaresi(s) {
+      if (!olcum) return;
+      olcum.kare++;
+      const k = s.kodlar.find((x) => x.id === olcum.id);
+      if (k) { olcum.okunan++; olcum.boyutlar.push(k.boyutPx); }
+      const gecen = performance.now() - olcum.baslangic;
+      $('olcIlerleme').style.width = `${Math.min(100, (gecen / SURE) * 100)}%`;
+      if (gecen >= SURE) {
+        const v = $('video');
+        const ort = olcum.boyutlar.length ? Math.round(olcum.boyutlar.reduce((a, b) => a + b, 0) / olcum.boyutlar.length) : 0;
+        const oran = Math.round((olcum.okunan / olcum.kare) * 100);
+        sonuclar.push({
+          saat: new Date().toLocaleTimeString('tr-TR'),
+          kodCm: olcum.cm, uzaklikCm: olcum.uzaklik, oran,
+          kareSayisi: olcum.kare, okunanKare: olcum.okunan,
+          boyutPx: ort, cozunurluk: `${v.videoWidth}×${v.videoHeight}`,
+          islemGenisligi: okuyucu.islemGenisligi, fps: Math.round(okuyucu.fps),
+          not: $('not').value.trim(),
+        });
+        tabloyuCiz();
+        $('olcDurum').textContent = `Bitti: %${oran} okundu (${olcum.okunan}/${olcum.kare} kare).`;
+        $('olcBtn').disabled = false;
+        $('olcIlerleme').style.width = '0';
+        olcum = null;
+      }
+    }
+
+    $('temizleBtn').addEventListener('click', () => {
+      if (confirm('Tablodaki tüm ölçümler silinsin mi?')) { sonuclar = []; tabloyuCiz(); }
+    });
+
+    $('csvBtn').addEventListener('click', () => {
+      const basliklar = ['saat', 'kod_cm', 'uzaklik_cm', 'okuma_orani_yuzde', 'incelenen_kare', 'okunan_kare', 'goruntudeki_boyut_px', 'kamera_cozunurlugu', 'inceleme_genisligi', 'fps', 'not'];
+      const satirlar = sonuclar.map((s) => [s.saat, s.kodCm, s.uzaklikCm, s.oran, s.kareSayisi, s.okunanKare, s.boyutPx, s.cozunurluk, s.islemGenisligi, s.fps, s.not]
+        .map((d) => `"${String(d ?? '').replace(/"/g, '""')}"`).join(';'));
+      // Türkçe Excel için ; ayırıcı ve BOM
+      const csv = '﻿' + [basliklar.join(';'), ...satirlar].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `mesafe-testi-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    let okuyucu;
+    $('islemGen').addEventListener('change', () => { if (okuyucu) okuyucu.islemGenisligi = Number($('islemGen').value); });
+
+    kamerayiHazirla((video) => {
+      $('cozunurluk').textContent = `${video.videoWidth}×${video.videoHeight}`;
+      if (okuyucu) okuyucu.durdur();
+      okuyucu = new KartOkuyucu(video, {
+        islemGenisligi: Number($('islemGen').value),
+        herKare(s) {
+          kodlariCiz($('cizim'), video, s);
+          for (const t of TEST_KODLARI) $('g' + t.id).classList.toggle('gorunuyor', s.kodlar.some((k) => k.id === t.id));
+          olcumKaresi(s);
+        },
+      });
+      okuyucu.baslat();
+    });
+  </script>
+</body>
+</html>

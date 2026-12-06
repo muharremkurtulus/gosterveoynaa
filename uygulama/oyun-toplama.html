@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toplama Oyunu — Göster ve Öğren</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <script src="js/adres-kontrol.js"></script>
+  <style>
+    body { overflow: hidden; height: 100vh; }
+    .oyun { height: 100vh; display: flex; flex-direction: column; }
+    .oyun-ust { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1.2rem; color: var(--soluk); }
+    .ilerleme-noktalar { display: flex; gap: .4rem; }
+    .ilerleme-noktalar span { width: 14px; height: 14px; border-radius: 50%; background: var(--cizgi); }
+    .ilerleme-noktalar span.tamam { background: var(--yesil); }
+    .ilerleme-noktalar span.simdi { background: var(--ana); }
+
+    .sahne { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; }
+    .islem { display: flex; align-items: flex-start; gap: clamp(1rem, 3vw, 3rem); }
+    .sahne { --nokta: clamp(1.3rem, 3vw, 2.6rem); }
+    .terim { display: flex; flex-direction: column; align-items: center; }
+    .terim .sayi { font-size: clamp(5rem, 12vw, 9rem); font-weight: 700; line-height: 1; }
+    .isaret { font-size: clamp(4rem, 9vw, 7rem); font-weight: 600; color: var(--soluk); line-height: 1.15; }
+    .noktalar { display: grid; grid-template-columns: repeat(var(--sutun, 5), var(--nokta)); gap: calc(var(--nokta) * .2); margin-top: 1.2rem; min-height: var(--nokta); justify-content: center; }
+    .nokta { width: var(--nokta); height: var(--nokta); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+             font-weight: 700; color: #fff; font-size: calc(var(--nokta) * .45); transition: transform .25s, box-shadow .25s; }
+    .nokta.a { background: #3b7dd8; }
+    .nokta.b { background: #e39a3b; }
+    .nokta.sayiliyor { transform: scale(1.25); box-shadow: 0 0 0 5px rgba(46,157,106,.35); }
+    .cevap .sayi { min-width: 1.2em; text-align: center; border-radius: 22px; background: #fff; border: 4px dashed var(--cizgi); color: var(--soluk); padding: 0 .3em; }
+    .cevap.dogru .sayi { border: 4px solid var(--yesil); color: var(--yesil); background: #e8f6ee; animation: zipla .5s; }
+    @keyframes zipla { 40% { transform: scale(1.15); } }
+
+    .mesaj { font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 600; min-height: 3rem; text-align: center; display: flex; align-items: center; gap: .8rem; }
+    .mesaj .ikon { width: 3rem; height: 3rem; }
+
+    .kose-kamera { position: fixed; right: 1rem; bottom: 1rem; width: 220px; border: 4px solid var(--cizgi); transition: border-color .2s; }
+    .kose-kamera.goruyor { border-color: var(--sari); }
+    .kose-kamera.okundu { border-color: var(--yesil); }
+    .kose-kamera .kamera-uyari { font-size: .8rem; padding: .8rem; }
+
+    .katman { position: fixed; inset: 0; background: rgba(246,243,236,.97); display: flex; align-items: center; justify-content: center; z-index: 10; }
+    .katman[hidden] { display: none; }
+    .katman .panel { width: min(560px, 92vw); max-height: 92vh; overflow: auto; }
+    .form-satir { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: .6rem 0; }
+    .ozet-sayi { font-size: 2.2rem; font-weight: 700; }
+    .ozet { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1rem 0; }
+.ozet > div { background: var(--zemin); border-radius: 12px; padding: .8rem; }
+    .ogrenci-secim { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .ogrenci-secim button { background: #fff; color: var(--yazi); border: 2px solid var(--cizgi); font-size: 1.15rem; padding: .6rem; font-weight: 600; }
+    .ogrenci-secim button .simge { display: block; font-size: 2.2rem; line-height: 1.2; }
+    .ogrenci-secim button.secili { border-color: var(--ana); background: #e8f0fb; }
+    #ustBilgi { font-size: 1.25rem; font-weight: 700; color: var(--yazi); }
+  </style>
+</head>
+<body>
+  <div class="oyun">
+    <div class="oyun-ust">
+      <span id="ustBilgi">Toplama</span>
+      <div class="ilerleme-noktalar" id="noktalar"></div>
+      <button class="ikincil" id="durdurBtn">Bitir</button>
+    </div>
+
+    <div class="sahne">
+      <div class="islem" id="islem"></div>
+      <div class="mesaj" id="mesaj"></div>
+    </div>
+  </div>
+
+  <div id="kameraKutu" class="kamera-kutu kose-kamera">
+    <video id="video"></video>
+    <canvas id="cizim"></canvas>
+  </div>
+
+  <!-- Öğretmen: başlangıç ayarları -->
+  <div class="katman" id="kurulum">
+    <div class="panel">
+      <h1>Toplama Oyunu</h1>
+      <p class="not">Ekrandaki işlemin sonucunu gösteren rakam kartını kameraya tutun.</p>
+      <div style="margin:.8rem 0 .4rem; font-weight:600">Kim oynuyor?</div>
+      <div class="ogrenci-secim" id="ogrenciSecim"></div>
+      <div class="form-satir"><label for="asama">Araştırma aşaması</label>
+        <select id="asama">
+          <option value="uygulama">Uygulama</option>
+          <option value="izleme">İzleme (1–2 hafta sonra)</option>
+          <option value="deneme">Deneme (grafiğe girmez)</option>
+        </select></div>
+      <div class="form-satir"><label for="duzey">Düzey</label>
+        <select id="duzey">
+          <option value="1">1 — sonuç en fazla 3</option>
+          <option value="2">2 — sonuç en fazla 5</option>
+          <option value="3">3 — sonuç en fazla 10</option>
+        </select></div>
+      <div class="form-satir"><label for="soruSayisi">Soru sayısı</label>
+        <select id="soruSayisi"><option>5</option><option selected>10</option></select></div>
+      <div class="form-satir"><label for="kameraSec">Kamera</label><select id="kameraSec" style="max-width:60%"></select></div>
+      <div class="form-satir"><label><input type="checkbox" id="ayna" checked> Kamera görüntüsü ayna gibi</label></div>
+      <div class="form-satir"><label><input type="checkbox" id="sesAcik" checked> Sesli yönerge</label></div>
+      <p class="not" id="sesUyari"></p>
+      <p class="not">Kart yoksa klavyeden de cevap verilebilir: rakam tuşları (10 için hızlıca 1 ve 0).</p>
+      <button id="baslaBtn" style="width:100%; font-size:1.3rem; padding:.8rem" disabled>Önce öğrenciyi seçin</button>
+    </div>
+  </div>
+
+  <!-- Oturum sonu özeti -->
+  <div class="katman" id="sonEkran" hidden>
+    <div class="panel">
+      <h1>Oturum bitti</h1>
+      <div class="ozet" id="ozet"></div>
+      <div class="kontroller">
+        <button id="tekrarBtn">Yeniden oyna</button>
+        <button class="ikincil" id="baskaBtn">Başka öğrenci</button>
+        <button class="ikincil" id="csvBtn">Bu oturumu CSV indir</button>
+        <a href="veriler.html" style="margin-left:auto">Veriler ve Grafikler</a>
+        <a href="index.html">Ana sayfa</a>
+      </div>
+      <p class="not" id="kayitDurum">Tüm cevaplar bu bilgisayara kaydedildi. Öğretmen panelinden görebilirsiniz.</p>
+    </div>
+  </div>
+
+  <script src="js/lib/cv.js"></script>
+  <script src="js/lib/aruco.js"></script>
+  <script src="js/lib/aruco_4x4_1000.js"></script>
+  <script src="js/kart-okuyucu.js"></script>
+  <script src="js/kamera-secici.js"></script>
+  <script src="data/kartlar.js"></script>
+  <script src="js/kartlar.js"></script>
+  <script src="js/ses.js"></script>
+  <script src="js/veri.js"></script>
+  <script src="js/oyun-toplama.js"></script>
+</body>
+</html>
